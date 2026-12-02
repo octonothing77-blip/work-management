@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Чөлөө, амралтын хүсэлт илгээх, төлөвийг харах.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#020a40">
+  <meta property="og:title" content="Ажлын удирдлагын систем">
+  <meta property="og:description" content="Чөлөө, амралтын хүсэлт илгээх, төлөвийг харах.">
+  <title>Чөлөө</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="circle circle1"></div>
+  <div class="circle circle2"></div>
+
+  <header>
+    <a class="logo" href="index.html" aria-label="Нүүр хуудас"></a>
+    <nav>
+      <a href="index.html">Нүүр хуудас</a>
+      <a href="time-salary.html">Цаг ба цалин</a>
+      <a href="leave.html">Чөлөө</a>
+      <a href="employees.html">Ажилтнууд</a>
+      <a href="leaderboard.html">Шилдэг ажилтан</a>
+    </nav>
+    <div class="header-actions">
+      <a href="login.html" class="button small">Нэвтрэх</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Чөлөө, амралт</h1>
+    <p class="page-sub">Хүсэлтээ илгээхэд админ шийдвэрлэнэ. Зөвшөөрөгдсөн цалинтай чөлөө таны цалинд автоматаар тооцогдоно.</p>
+
+    <div id="balance" class="summary"></div>
+
+    <form class="form-box wide" onsubmit="submitLeave(); return false;">
+      <h3>Чөлөө хүсэх</h3>
+      <label for="l-type">Төрөл</label>
+      <select id="l-type"></select>
+      <label for="l-from">Эхлэх өдөр</label>
+      <input id="l-from" type="date" required>
+      <label for="l-to">Дуусах өдөр</label>
+      <input id="l-to" type="date" required>
+      <label for="l-reason">Шалтгаан</label>
+      <textarea id="l-reason" rows="3" placeholder="Товч тайлбар"></textarea>
+      <p id="l-error" class="error"></p>
+      <button type="submit" class="button">Хүсэлт илгээх</button>
+    </form>
+
+    <h3 style="margin:30px 0 15px">Миний хүсэлтүүд</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Төрөл</th><th>Хугацаа</th><th>Ажлын өдөр</th><th>Төлөв</th><th>Тайлбар</th><th></th></tr></thead>
+        <tbody id="leave-list"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2026. Бүх эрх хамгаалагдсан.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+  <script>
+    var me = null;
+    var STATUS = {
+      pending: ['wait', 'Хүлээгдэж буй'],
+      approved: ['ok', 'Зөвшөөрсөн'],
+      rejected: ['no', 'Татгалзсан']
+    };
+
+    function renderBalance() {
+      var year = new Date().getFullYear();
+      var html = "";
+      LEAVE_TYPES.forEach(function (type) {
+        var days = 0;
+        getLeaves().forEach(function (l) {
+          if (l.uid === me.id && l.status === "approved" && l.type === type.name && l.from.slice(0, 4) === String(year)) {
+            days += countWeekdays(l.from, l.to);
+          }
+        });
+        html += '<div class="panel"><div>' + escapeHtml(type.name) + ' (' + year + ')</div><div class="big">' + days + ' өдөр</div></div>';
+      });
+      document.getElementById("balance").innerHTML = html;
+    }
+
+    function renderLeaves() {
+      var mine = getLeaves().filter(function (l) { return l.uid === me.id; })
+        .sort(function (a, b) { return a.from < b.from ? 1 : -1; });
+      var html = "";
+      mine.forEach(function (l) {
+        var st = STATUS[l.status] || STATUS.pending;
+        html += "<tr><td>" + escapeHtml(l.type) + "</td><td>" + l.from + (l.to !== l.from ? " → " + l.to : "") +
+          "</td><td>" + countWeekdays(l.from, l.to) + '</td><td><span class="pill ' + st[0] + '">' + st[1] + "</span></td><td>" +
+          escapeHtml(l.note || l.reason || "-") + "</td><td>" +
+          (l.status === "pending" ? '<button type="button" class="button small" data-id="' + escapeHtml(l.id) + '" onclick="cancelLeave(this.getAttribute(\'data-id\'))">Цуцлах</button>' : "") +
+          "</td></tr>";
+      });
+      if (html === "") { html = '<tr><td colspan="6">Хүсэлт илгээгээгүй байна.</td></tr>'; }
+      document.getElementById("leave-list").innerHTML = html;
+    }
+
+    function submitLeave() {
+      var error = document.getElementById("l-error");
+      var from = document.getElementById("l-from").value;
+      var to = document.getElementById("l-to").value;
+      var type = document.getElementById("l-type").value;
+      error.textContent = "";
+      if (!from || !to) { error.textContent = "Эхлэх, дуусах өдрөө сонгоно уу."; return; }
+      if (to < from) { error.textContent = "Дуусах өдөр эхлэх өдрөөс өмнө байж болохгүй."; return; }
+      if (countWeekdays(from, to) === 0) { error.textContent = "Сонгосон хугацаанд ажлын өдөр алга (зөвхөн Бямба, Ням)."; return; }
+      var clash = getLeaves().some(function (l) {
+        return l.uid === me.id && l.status !== "rejected" && !(to < l.from || from > l.to);
+      });
+      if (clash) { error.textContent = "Энэ хугацаанд өмнө илгээсэн чөлөөтэй давхцаж байна."; return; }
+      addLeave(me.id, type, from, to, document.getElementById("l-reason").value.trim()).then(function () {
+        document.querySelector("form").reset();
+        renderLeaves();
+        notify("Хүсэлт илгээгдлээ. Админ шийдвэрлэнэ.", "ok");
+      });
+      renderLeaves();
+    }
+
+    function cancelLeave(id) {
+      if (confirm("Хүсэлтийг цуцлах уу?")) { removeLeave(id).then(renderLeaves); renderLeaves(); }
+    }
+
+    window.onDataChanged = function () {
+      var a = getAccount();
+      if (a === null || me === null) { return; }
+      me = a;
+      renderBalance();
+      renderLeaves();
+    };
+
+    whenReady(function () {
+      me = requireLogin(["Ажилтан"], "employees.html");
+      if (me === null) { return; }
+      document.getElementById("l-type").innerHTML = LEAVE_TYPES.map(function (t) {
+        return '<option value="' + escapeHtml(t.name) + '">' + escapeHtml(t.name) + "</option>";
+      }).join("");
+      renderBalance();
+      renderLeaves();
+      // Админы шийдвэрийг 30 секунд тутам шинэчилнэ
+      setInterval(function () {
+        refreshData().then(function () { if (getAccount()) { renderBalance(); renderLeaves(); } });
+      }, 30000);
+    });
+  </script>
+</body>
+</html>

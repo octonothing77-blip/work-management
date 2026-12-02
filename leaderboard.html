@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ирц, даалгаврын биелэлтээр бодсон сарын шилдэг ажилтан.">
+  <meta name="theme-color" content="#020a40">
+  <meta property="og:title" content="Ажлын удирдлагын систем">
+  <meta property="og:description" content="ирц, даалгаврын биелэлтээр бодсон сарын шилдэг ажилтан.">
+  <title>Шилдэг ажилтан</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="circle circle1"></div>
+  <div class="circle circle2"></div>
+
+  <header>
+    <a class="logo" href="index.html" aria-label="Нүүр хуудас"></a>
+    <nav>
+      <a href="index.html">Нүүр хуудас</a>
+      <a href="time-salary.html">Цаг ба цалин</a>
+      <a href="leave.html">Чөлөө</a>
+      <a href="employees.html">Ажилтнууд</a>
+      <a href="leaderboard.html">Шилдэг ажилтан</a>
+    </nav>
+    <div class="header-actions">
+      <a href="login.html" class="button small">Нэвтрэх</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Leaderboard</h1>
+    <p class="page-sub">Энэ сарын ирц (60%) болон даалгаврын биелэлт (40%)-ээр бодсон оноо. 24 цаг тутамд шинэчлэгдэнэ.</p>
+
+    <div id="podium" class="podium"></div>
+    <p id="badge" class="badge"></p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Байр</th><th>Нэр</th><th>Оноо</th><th>Ирц</th><th>Биелсэн даалгавар</th></tr></thead>
+        <tbody id="board"></tbody>
+      </table>
+    </div>
+    <p id="updated" class="note"></p>
+  </main>
+
+  <footer>
+    <p>© 2026. Бүх эрх хамгаалагдсан.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+  <script>
+    var MEDALS = ["🥇", "🥈", "🥉"];
+    var CLASSES = ["first", "second", "third"];
+
+    function drawBoard(snap) {
+      var rows = snap.rows.filter(function (r) { return findAccountById(r.id) !== null; });
+
+      var podiumHtml = "";
+      var order = [1, 0, 2];   // зүүн: 2-р, дунд: 1-р, баруун: 3-р
+      for (var o = 0; o < order.length; o++) {
+        var r = rows[order[o]];
+        if (r) {
+          podiumHtml += '<div class="place ' + CLASSES[order[o]] + '"><div class="medal">' + MEDALS[order[o]] +
+            '</div><h3>' + escapeHtml(r.name) + '</h3><div class="score">' + r.score + ' оноо</div></div>';
+        }
+      }
+      document.getElementById("podium").innerHTML = podiumHtml;
+
+      document.getElementById("badge").innerHTML = rows.length > 0 && rows[0].score > 0
+        ? '🏆 Сарын шилдэг ажилтан (Employee of the Month): <b>' + escapeHtml(rows[0].name) + '</b>'
+        : "Энэ сарын шилдэг ажилтан хараахан тодороогүй байна.";
+
+      var html = "";
+      for (var i = 0; i < rows.length; i++) {
+        html += "<tr><td>" + (i + 1) + "</td><td>" + escapeHtml(rows[i].name) + "</td><td>" + rows[i].score +
+          "</td><td>" + rows[i].attendance + "%</td><td>" + rows[i].done + " / " + rows[i].assigned + "</td></tr>";
+      }
+      if (rows.length === 0) { html = '<tr><td colspan="5">Ажилтан бүртгэгдээгүй байна.</td></tr>'; }
+      document.getElementById("board").innerHTML = html;
+
+      document.getElementById("updated").textContent =
+        "Сүүлд шинэчлэгдсэн: " + fmtDateTime(snap.computedAt) +
+        " · Дараагийн шинэчлэл: " + fmtDateTime(nextLeaderboardUpdate(snap).toISOString());
+    }
+
+    // loadLeaderboard() өмнөх тооцооллоос 24 цаг өнгөрсөн бол дахин бодно
+    function renderBoard() {
+      refreshData().then(function () { return loadLeaderboard(false); }).then(drawBoard, showFatal);
+    }
+
+    window.onDataChanged = function () {
+      drawBoard(DB.board || { computedAt: new Date().toISOString(), month: "", rows: [] });
+    };
+
+    whenReady(function () {
+      drawBoard(DB.board || { computedAt: new Date().toISOString(), month: "", rows: [] });
+      renderBoard();
+      setInterval(renderBoard, 60000);   // хуудас нээлттэй байхад 24 цаг болмогц өөрөө шинэчлэгдэнэ
+    });
+  </script>
+</body>
+</html>

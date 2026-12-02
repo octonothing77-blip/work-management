@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ажлын цаг бүртгэх, илүү цаг болон цалингаа автоматаар бодуулах.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#020a40">
+  <meta property="og:title" content="Ажлын удирдлагын систем">
+  <meta property="og:description" content="ажлын цаг бүртгэх, илүү цаг болон цалингаа автоматаар бодуулах.">
+  <title>Цаг ба цалин</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="circle circle1"></div>
+  <div class="circle circle2"></div>
+
+  <header>
+    <a class="logo" href="index.html" aria-label="Нүүр хуудас"></a>
+    <nav>
+      <a href="index.html">Нүүр хуудас</a>
+      <a href="time-salary.html">Цаг ба цалин</a>
+      <a href="leave.html">Чөлөө</a>
+      <a href="employees.html">Ажилтнууд</a>
+      <a href="leaderboard.html">Шилдэг ажилтан</a>
+    </nav>
+    <div class="header-actions">
+      <a href="login.html" class="button small">Нэвтрэх</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Цаг ба цалин</h1>
+    <p class="page-sub">Он, сар, өдрийг календарь дээрээс авч, ажилласан цаг болон цалинг автоматаар бодно</p>
+
+    <div class="two-col">
+      <div class="panel">
+        <h3>Ажлын цаг бүртгэх</h3>
+        <p id="today" class="info"></p>
+        <p id="live-clock" class="live-clock">...</p>
+        <button type="button" id="start-btn" class="button" onclick="startWork()">Ажил эхэлсэн</button>
+        <button type="button" id="end-btn" class="button" onclick="endWork()">Ажил дууссан</button>
+        <p id="start-info" class="info"></p>
+        <p id="end-info" class="info"></p>
+      </div>
+
+      <div class="panel">
+        <h3 id="salary-title">Сарын цалин</h3>
+        <div class="row"><span>Сарын үндсэн цалин</span><span id="s-base"></span></div>
+        <div class="row"><span>Ажилласан цаг</span><span id="s-hours"></span></div>
+        <div class="row"><span>Чөлөө</span><span id="s-leave"></span></div>
+        <div class="row"><span>Бодогдсон үндсэн цалин</span><span id="s-basepay"></span></div>
+        <div class="row"><span>Илүү цагийн мөнгө</span><span id="s-ot"></span></div>
+        <div class="row"><span>Бонус</span><span id="s-bonus"></span></div>
+        <div class="row total"><span>Нийт авах цалин</span><span id="s-total"></span></div>
+        <p id="salary-status" class="info"></p>
+        <button type="button" id="salary-btn" class="button" onclick="receiveSalaryClick()">Цалингаа авах</button>
+      </div>
+    </div>
+
+    <div class="month-nav">
+      <button type="button" class="button small" onclick="shiftMonth(-1)">‹</button>
+      <h3 id="month-title"></h3>
+      <button type="button" class="button small" onclick="shiftMonth(1)">›</button>
+      <button type="button" class="button small" onclick="goToday()">Өнөөдөр</button>
+    </div>
+    <div id="calendar" class="cal"></div>
+
+    <h3 style="margin-bottom:15px">Сарын цагийн бүртгэл</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Өдөр</th><th>Эхэлсэн</th><th>Дууссан</th><th>Ажилласан</th><th>Илүү цаг</th></tr></thead>
+        <tbody id="day-rows"></tbody>
+      </table>
+    </div>
+    <p class="note">Ажлын өдрийн норм 8 цаг. 8 цагаас хэтэрсэн хэсэг илүү цагт тооцогдож энгийн цагийн үнээр, 22:00 цагаас хойших хэсэг 1.5 дахин төлөгдөнө. Бямба/Ням гарагт ажилласан бүх цаг 2 дахин төлөгдөнө. Зөвшөөрөгдсөн цалинтай чөлөө (амралт, өвчний) ажлын өдөр бүр 8 цаг гэж тооцогдоно. Цалинг админ олгосны дараа "Цалингаа авах" товч гарна.</p>
+  </main>
+
+  <footer>
+    <p>© 2026. Бүх эрх хамгаалагдсан.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+  <script>
+    var me = null;
+
+    // Харж буй сар: анхдагчаар календарийн (системийн) одоогийн он, сар
+    var today = new Date();
+    var viewYear = today.getFullYear();
+    var viewMonth = today.getMonth();
+    var tickCount = 0;
+
+    function setText(id, text) { document.getElementById(id).textContent = text; }
+
+    function showToday() {
+      var d = new Date();
+      setText("today", "Өнөөдөр: " + d.getFullYear() + " оны " + (d.getMonth() + 1) + "-р сарын " + d.getDate() +
+        ", " + DAY_NAMES[d.getDay()]);
+    }
+
+    function formatDuration(ms) {
+      var total = Math.max(0, Math.floor(ms / 1000));
+      return pad2(Math.floor(total / 3600)) + ":" + pad2(Math.floor((total % 3600) / 60)) + ":" + pad2(total % 60);
+    }
+
+    function updateLiveClock() {
+      var session = getWorkSession();
+      var clock = document.getElementById("live-clock");
+      var startBtn = document.getElementById("start-btn");
+      var endBtn = document.getElementById("end-btn");
+      if (session === null) {
+        startBtn.disabled = false;
+        endBtn.disabled = true;
+        // "Ажил дууссан" дарсны дараа цаг зогсоод, тухайн өдрийн ажилласан цаг дээрээ хэвээр үлдэнэ
+        var n = new Date();
+        var sum = me ? getDaySummary(me.id, n.getFullYear(), n.getMonth())[dateKey(n)] : null;
+        if (sum && sum.ms > 0) {
+          clock.textContent = "Өнөөдөр ажилласан: " + formatDuration(sum.ms);
+          clock.classList.add("stopped");
+          setText("start-info", "Эхэлсэн цаг: " + fmtDateTime(sum.first));
+          if (document.getElementById("end-info").textContent === "") {
+            setText("end-info", "Дууссан цаг: " + fmtDateTime(sum.last));
+          }
+        } else {
+          clock.textContent = "Ажлын цаг эхлээгүй байна";
+          clock.classList.remove("stopped");
+          setText("start-info", "");
+        }
+        return;
+      }
+      startBtn.disabled = true;
+      endBtn.disabled = false;
+      clock.classList.remove("stopped");
+      var start = new Date(session.startTime);
+      clock.textContent = "Ажилласан: " + formatDuration(Date.now() - start.getTime());
+      setText("start-info", "Эхэлсэн цаг: " + fmtDateTime(session.startTime));
+    }
+
+    function startWork() {
+      startWorkSession();
+      setText("end-info", "");
+      updateLiveClock();
+      render();
+    }
+
+    function endWork() {
+      if (getWorkSession() === null) {
+        setText("end-info", "Эхлээд \"Ажил эхэлсэн\" товчийг дарна уу.");
+        return;
+      }
+      var result = endWorkSession();
+      var hours = result.durationMs / 3600000;
+      var text = "Дууссан цаг: " + fmtClock(result.endTime) + ". Энэ удаа ажилласан: " + fmtHours(hours) + ".";
+      if (result.segments.length > 1) { text += " (өдрүүдэд хуваагдан бүртгэгдлээ)"; }
+      setText("end-info", text);
+      updateLiveClock();
+      render();
+    }
+
+    function shiftMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      render();
+    }
+
+    function goToday() {
+      var d = new Date();
+      viewYear = d.getFullYear();
+      viewMonth = d.getMonth();
+      render();
+    }
+
+    function renderCalendar(calc) {
+      var dim = new Date(viewYear, viewMonth + 1, 0).getDate();
+      var offset = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;   // долоо хоног Даваагаас эхэлнэ
+      var names = ["Дав", "Мяг", "Лха", "Пүр", "Баа", "Бям", "Ням"];
+      var html = "";
+      for (var n = 0; n < 7; n++) { html += '<div class="dow">' + names[n] + "</div>"; }
+      for (var e = 0; e < offset; e++) { html += '<div class="day empty"></div>'; }
+      var now = new Date();
+      for (var d = 1; d <= dim; d++) {
+        var date = new Date(viewYear, viewMonth, d);
+        var key = dateKey(date);
+        var entry = calc.days[key];
+        var leave = calc.leave[key];
+        var weekend = date.getDay() === 0 || date.getDay() === 6;
+        var hours = entry ? entry.ms / 3600000 : 0;
+        var cls = "day";
+        if (weekend) { cls += " off"; }
+        if (leave) { cls += " leave" + (leave.paid ? "" : " unpaid"); }
+        if (key === dateKey(now)) { cls += " today"; }
+        if (entry && (weekend || hours > WORK_DAY_HOURS)) { cls += " ot"; }
+        html += '<div class="' + cls + '">' + d +
+          (entry ? '<div class="h">' + hours.toFixed(1) + " ц" + (entry.live ? " •" : "") + "</div>" : "") +
+          (leave ? '<div class="l">' + (leave.paid ? "Чөлөө" : "Цалингүй") + "</div>" : "") + "</div>";
+      }
+      document.getElementById("calendar").innerHTML = html;
+    }
+
+    function renderDays(calc) {
+      var keys = Object.keys(calc.days).sort();
+      var html = "";
+      for (var i = 0; i < keys.length; i++) {
+        var entry = calc.days[keys[i]];
+        var date = new Date(keys[i] + "T00:00:00");
+        var weekend = date.getDay() === 0 || date.getDay() === 6;
+        var hours = entry.ms / 3600000;
+        var ot = weekend ? hours : Math.max(0, hours - WORK_DAY_HOURS);
+        html += "<tr><td>" + keys[i].slice(5) + " " + DAY_NAMES[date.getDay()] + "</td><td>" + fmtClock(entry.first) +
+          "</td><td>" + (entry.live ? "ажиллаж байна" : fmtClock(entry.last)) + "</td><td>" + fmtHours(hours) +
+          "</td><td>" + fmtHours(ot) + "</td></tr>";
+      }
+      var leaveKeys = Object.keys(calc.leave).sort();
+      for (var j = 0; j < leaveKeys.length; j++) {
+        if (calc.days[leaveKeys[j]]) { continue; }
+        var ld = new Date(leaveKeys[j] + "T00:00:00");
+        html += "<tr><td>" + leaveKeys[j].slice(5) + " " + DAY_NAMES[ld.getDay()] + '</td><td colspan="4">' +
+          escapeHtml(calc.leave[leaveKeys[j]].type) + (calc.leave[leaveKeys[j]].paid ? " (цалинтай)" : " (цалингүй)") + "</td></tr>";
+      }
+      if (html === "") { html = '<tr><td colspan="5">Энэ сард бүртгэгдсэн цаг алга.</td></tr>'; }
+      document.getElementById("day-rows").innerHTML = html;
+    }
+
+    function renderSalary(calc) {
+      setText("salary-title", viewYear + " оны " + (viewMonth + 1) + "-р сарын цалин");
+      setText("s-base", calc.baseSalary > 0 ? fmtMoney(calc.baseSalary) : "Тогтоогоогүй");
+      setText("s-hours", fmtHours(calc.totalHours) + " (илүү: " + fmtHours(calc.overtimeHours) + ")");
+      setText("s-leave", calc.paidLeave + " өдөр цалинтай, " + calc.unpaidLeave + " өдөр цалингүй");
+      setText("s-basepay", fmtMoney(calc.basePay));
+      setText("s-ot", fmtMoney(calc.overtimePay));
+      setText("s-bonus", fmtMoney(calc.bonus));
+      setText("s-total", fmtMoney(calc.pay.paid ? calc.pay.paidAmount : calc.total));
+
+      var status = document.getElementById("salary-status");
+      var button = document.getElementById("salary-btn");
+      button.style.display = "none";
+      if (calc.pay.received) {
+        status.textContent = "✔ Цалингаа авсан байна (" + fmtDateTime(calc.pay.receivedAt) + ").";
+      } else if (calc.pay.paid) {
+        status.textContent = "Цалин орж ирлээ!";
+        button.style.display = "";
+      } else if (calc.baseSalary <= 0) {
+        status.textContent = "Таны сарын цалинг админ хараахан тогтоогоогүй байна.";
+      } else {
+        status.textContent = "Цалин хараахан олгогдоогүй байна. Дүн ажилласан цагаар автоматаар шинэчлэгдэж байна.";
+      }
+    }
+
+    function receiveSalaryClick() {
+      var mk = monthKey(viewYear, viewMonth);
+      var pay = getPay(me.id, mk);
+      if (!pay.paid || pay.received) { return; }
+      if (confirm("Нийт " + fmtMoney(pay.paidAmount) + " цалингаа авах уу?")) {
+        receiveSalary(me.id, mk).then(render);
+      }
+    }
+
+    function render() {
+      if (me === null) { return; }
+      var calc = calcMonth(getAccount(), viewYear, viewMonth);
+      setText("month-title", viewYear + " оны " + (viewMonth + 1) + "-р сар");
+      renderCalendar(calc);
+      renderDays(calc);
+      renderSalary(calc);
+    }
+
+    window.onDataChanged = function () {
+      var a = getAccount();
+      if (a === null || me === null) { return; }
+      me = a;
+      updateLiveClock();
+      render();
+    };
+
+    whenReady(function () {
+      me = requireLogin(["Ажилтан"], "employees.html");   // зөвхөн ажилтан
+      if (me === null) { return; }
+      showToday();
+      updateLiveClock();
+      render();
+      setInterval(function () {
+        updateLiveClock();
+        tickCount++;
+        if (tickCount % 30 === 0) {   // 30 секунд тутам: ажиллаж буй цаг, админы олгосон цалинг шинэчилнэ
+          refreshData().then(function () { me = getAccount(); render(); });
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>

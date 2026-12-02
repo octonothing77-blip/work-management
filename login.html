@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Системд нэвтрэх.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#020a40">
+  <meta property="og:title" content="Ажлын удирдлагын систем">
+  <meta property="og:description" content="Системд нэвтрэх.">
+  <title>Нэвтрэх</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="circle circle1"></div>
+  <div class="circle circle2"></div>
+
+  <header>
+    <a class="logo" href="index.html" aria-label="Нүүр хуудас"></a>
+    <nav>
+      <a href="index.html">Нүүр хуудас</a>
+      <a href="time-salary.html">Цаг ба цалин</a>
+      <a href="leave.html">Чөлөө</a>
+      <a href="employees.html">Ажилтнууд</a>
+      <a href="leaderboard.html">Шилдэг ажилтан</a>
+    </nav>
+    <div class="header-actions">
+      <a href="login.html" class="button small">Нэвтрэх</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Нэвтрэх</h1>
+    <p class="page-sub">Админ таны өгсөн аккаунтаар нэвтэрнэ үү</p>
+
+    <form class="form-box" onsubmit="login(); return false;">
+      <label for="role">Хэн бэ?</label>
+      <select id="role">
+        <option value="Ажилтан">Ажилтан</option>
+        <option value="Хэрэглэгч">Хэрэглэгч</option>
+      </select>
+
+      <label for="email">Имэйл</label>
+      <input id="email" type="email" placeholder="Имэйл хаягаа бичнэ үү">
+
+      <label for="password">Нууц үг</label>
+      <input id="password" type="password" placeholder="••••••••">
+
+      <button type="submit" class="button">Нэвтрэх</button>
+      <p id="error" class="error"></p>
+    </form>
+  </main>
+
+  <footer>
+    <p>© 2026. Бүх эрх хамгаалагдсан.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+  <script>
+    // Нэвтэрсэн бол дахин нэвтрэх хуудас харуулах шаардлагагүй
+    whenReady(function () {
+      if (getUser() !== null) { window.location.href = "profile.html"; }
+    });
+
+    function login() {
+      var email = document.getElementById("email").value.trim().toLowerCase();
+      var password = document.getElementById("password").value;
+      var role = document.getElementById("role").value;
+      var error = document.getElementById("error");
+      var button = document.querySelector("form button[type=submit]");
+
+      if (email === "" || password === "") {
+        error.textContent = "Имэйл болон нууц үгээ бичнэ үү.";
+        return;
+      }
+      error.textContent = "";
+      button.disabled = true;
+
+      signIn(email, password).then(function (result) {
+        button.disabled = false;
+        if (result.error) { error.textContent = result.error; return; }
+        var account = result.account;
+        if (account.role === "Админ") {
+          signOutUser().then(function () { error.textContent = "Админ эрхээр зөвхөн /admin/ хуудсаар нэвтэрнэ."; });
+          return;
+        }
+        if (account.role !== role) {
+          signOutUser().then(function () { error.textContent = "Сонгосон эрх бүртгэлтэй тохирохгүй байна."; });
+          return;
+        }
+        var target = "employees.html";
+        if (account.role === "Ажилтан") { 
+          target = "time-salary.html";
+        }
+        flush().then(function () { window.location.href = target; });
+      }, showFatal);
+    }
+  </script>
+</body>
+</html>

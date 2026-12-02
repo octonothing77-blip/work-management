@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="миний профайл.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#020a40">
+  <meta property="og:title" content="Ажлын удирдлагын систем">
+  <meta property="og:description" content="миний профайл.">
+  <title>Профайл</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="circle circle1"></div>
+  <div class="circle circle2"></div>
+
+  <header>
+    <a class="logo" href="index.html" aria-label="Нүүр хуудас"></a>
+    <nav>
+      <a href="index.html">Нүүр хуудас</a>
+      <a href="time-salary.html">Цаг ба цалин</a>
+      <a href="leave.html">Чөлөө</a>
+      <a href="employees.html">Ажилтнууд</a>
+      <a href="leaderboard.html">Шилдэг ажилтан</a>
+    </nav>
+    <div class="header-actions">
+      <a href="login.html" class="button small">Нэвтрэх</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Миний профайл</h1>
+    <p class="page-sub">Таны хувийн мэдээлэл</p>
+
+    <div class="profile-box">
+      <div class="avatar" id="p-avatar"></div>
+      <h2 id="p-name"></h2>
+      <div class="row"><span>Имэйл</span><span id="p-email"></span></div>
+      <div class="row"><span>Эрх</span><span id="p-role"></span></div>
+      <div class="row"><span>Албан тушаал</span><span id="p-position"></span></div>
+      <div class="row"><span>Утас</span><span id="p-phone"></span></div>
+      <p class="info" id="p-bio"></p>
+      <p class="info" id="saved-msg"></p>
+      <button type="button" class="button" onclick="openEdit()">Профайл засах</button>
+      <a href="time-salary.html" class="button" id="salary-link">Цаг ба цалин</a>
+      <a href="leave.html" class="button" id="leave-link">Чөлөө</a>
+      <button type="button" class="button" onclick="logout()">Гарах</button>
+    </div>
+
+    <form id="edit-form" class="form-box hidden" onsubmit="saveProfile(); return false;">
+      <h3>Профайл засах</h3>
+
+      <label for="e-name">Нэр</label>
+      <input id="e-name" type="text">
+
+      <label for="e-position">Албан тушаал</label>
+      <input id="e-position" type="text" placeholder="Жишээ: IT инженер">
+
+      <label for="e-department">Чиглэл</label>
+      <input id="e-department" type="text" placeholder="Жишээ: Программ хангамж">
+
+      <label for="e-education">Боловсрол</label>
+      <input id="e-education" type="text" placeholder="Жишээ: Компьютерийн ухааны бакалавр">
+
+      <label for="e-experience">Туршлага (жил)</label>
+      <input id="e-experience" type="number" min="0" max="60">
+
+      <label for="e-skills">Ур чадвар (таслалаар тусгаарлана)</label>
+      <input id="e-skills" type="text" placeholder="HTML/CSS, Python, Сүлжээ">
+
+      <label for="e-phone">Утас</label>
+      <input id="e-phone" type="text" placeholder="Жишээ: 9911 2233">
+
+      <label for="e-bio">Өөрийн тухай</label>
+      <textarea id="e-bio" rows="3" placeholder="Товч танилцуулга"></textarea>
+
+      <label for="pw-new">Шинэ нууц үг (өөрчлөхгүй бол хоосон үлдээнэ)</label>
+      <input id="pw-new" type="password" autocomplete="new-password" placeholder="6-аас дээш тэмдэгт">
+      <label for="pw-again">Нууц үг давтах</label>
+      <input id="pw-again" type="password" autocomplete="new-password">
+
+      <p id="edit-error" class="error"></p>
+      <button type="submit" class="button">Хадгалах</button>
+      <button type="button" class="button" onclick="cancelEdit()">Болих</button>
+    </form>
+
+
+    <div id="tasks-section" class="hidden" style="margin-top:30px">
+      <h3 style="margin-bottom:15px">Миний даалгавар</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Даалгавар</th><th>Хугацаа</th><th>Төлөв</th><th></th></tr></thead>
+          <tbody id="task-list"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="margin-top:30px">
+      <h3 style="margin-bottom:15px">Надад ирсэн хүсэлт</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Илгээгч</th><th>Хүсэлт</th><th>Огноо</th></tr></thead>
+          <tbody id="request-list"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2026. Бүх эрх хамгаалагдсан.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+  <script>
+    var me = null;
+
+    function showProfile() {
+      var profile = getProfile();
+      document.getElementById("p-avatar").textContent = (profile.name || "?").charAt(0).toUpperCase();
+      document.getElementById("p-name").textContent = profile.name;
+      document.getElementById("p-email").textContent = me.email;
+      document.getElementById("p-role").textContent = me.role;
+      document.getElementById("p-position").textContent = profile.position || "Оруулаагүй";
+      document.getElementById("p-phone").textContent = profile.phone || "Оруулаагүй";
+      document.getElementById("p-bio").textContent = profile.bio;
+    }
+
+    function openEdit() {
+      var p = getProfile();
+      document.getElementById("e-name").value = p.name;
+      document.getElementById("e-position").value = p.position;
+      document.getElementById("e-department").value = p.department;
+      document.getElementById("e-education").value = p.education;
+      document.getElementById("e-experience").value = p.experience;
+      document.getElementById("e-skills").value = p.skills.join(", ");
+      document.getElementById("e-phone").value = p.phone;
+      document.getElementById("e-bio").value = p.bio;
+      document.getElementById("edit-error").textContent = "";
+      document.getElementById("pw-new").value = "";
+      document.getElementById("pw-again").value = "";
+      document.getElementById("edit-form").classList.remove("hidden");
+    }
+
+    function cancelEdit() {
+      document.getElementById("edit-form").classList.add("hidden");
+    }
+
+    function saveProfile() {
+      var name = document.getElementById("e-name").value.trim();
+      if (name === "") {
+        document.getElementById("edit-error").textContent = "Нэрээ бичнэ үү.";
+        return;
+      }
+      var pw = document.getElementById("pw-new").value;
+      if (pw !== "" && pw.length < 6) { document.getElementById("edit-error").textContent = "Нууц үг 6-аас дээш тэмдэгттэй байна."; return; }
+      if (pw !== document.getElementById("pw-again").value) { document.getElementById("edit-error").textContent = "Хоёр нууц үг таарахгүй байна."; return; }
+      if (pw !== "") {
+        changePassword(pw).then(function (r) {
+          document.getElementById("saved-msg").textContent = r.error ? r.error : "✔ Профайл болон нууц үг хадгалагдлаа.";
+        });
+      }
+      updateAccount(me.id, {
+        name: name,
+        position: document.getElementById("e-position").value.trim(),
+        department: document.getElementById("e-department").value.trim(),
+        education: document.getElementById("e-education").value.trim(),
+        experience: document.getElementById("e-experience").value.trim(),
+        skills: parseSkills(document.getElementById("e-skills").value),
+        phone: document.getElementById("e-phone").value.trim(),
+        bio: document.getElementById("e-bio").value.trim()
+      });
+      showProfile();
+      updateHeader();
+      cancelEdit();
+      if (pw === "") { document.getElementById("saved-msg").textContent = "✔ Профайл хадгалагдлаа."; }
+      document.getElementById("pw-new").value = "";
+      document.getElementById("pw-again").value = "";
+    }
+
+    function renderTasks() {
+      var mine = getTasks().filter(function (t) { return t.uid === me.id; });
+      var html = "";
+      for (var i = 0; i < mine.length; i++) {
+        var t = mine[i];
+        var done = t.status === "done";
+        html += "<tr><td>" + escapeHtml(t.title) + "</td><td>" + escapeHtml(t.due || "-") + "</td><td>" +
+          (done ? "✔ Биелсэн" : "Хүлээгдэж буй") + "</td><td>" +
+          (done ? "" : '<button type="button" class="button small" data-id="' + escapeHtml(t.id) + '" onclick="finishTask(this.getAttribute(\'data-id\'))">Биелүүлсэн</button>') +
+          "</td></tr>";
+      }
+      if (mine.length === 0) { html = '<tr><td colspan="4">Танд оноосон даалгавар алга.</td></tr>'; }
+      document.getElementById("task-list").innerHTML = html;
+    }
+
+    function finishTask(id) {
+      setTaskStatus(id, "done");
+      renderTasks();
+    }
+
+    function renderRequests() {
+      var mine = getRequests().filter(function (r) { return r.to === me.id; }).reverse();
+      var html = "";
+      for (var i = 0; i < mine.length; i++) {
+        var from = findAccountById(mine[i].from);
+        html += "<tr><td>" + escapeHtml(from ? from.name : (mine[i].fromName || "-")) + "</td><td>" +
+          escapeHtml(mine[i].message) + "</td><td>" + fmtDateTime(mine[i].date) + "</td></tr>";
+      }
+      if (mine.length === 0) { html = '<tr><td colspan="3">Хүсэлт ирээгүй байна.</td></tr>'; }
+      document.getElementById("request-list").innerHTML = html;
+    }
+
+    window.onDataChanged = function () {
+      var a = getAccount();
+      if (a === null || me === null) { return; }
+      me = a;
+      showProfile();
+      renderRequests();
+      if (me.role === "Ажилтан") { renderTasks(); }
+    };
+
+    whenReady(function () {
+      me = requireLogin();   // нэвтрээгүй бол login руу буцаана
+      if (me === null) { return; }
+      showProfile();
+      renderRequests();
+      if (me.role === "Ажилтан") {
+        document.getElementById("tasks-section").classList.remove("hidden");
+        renderTasks();
+      } else {
+        document.getElementById("salary-link").style.display = "none";
+        document.getElementById("leave-link").style.display = "none";
+      }
+    });
+  </script>
+</body>
+</html>

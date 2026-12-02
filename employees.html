@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ажилтнуудын мэргэжил, ур чадвар, туршлагыг хайж олох.">
+  <meta name="theme-color" content="#020a40">
+  <meta property="og:title" content="Ажлын удирдлагын систем">
+  <meta property="og:description" content="ажилтнуудын мэргэжил, ур чадвар, туршлагыг хайж олох.">
+  <title>Ажилтнууд</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="circle circle1"></div>
+  <div class="circle circle2"></div>
+
+  <header>
+    <a class="logo" href="index.html" aria-label="Нүүр хуудас"></a>
+    <nav>
+      <a href="index.html">Нүүр хуудас</a>
+      <a href="time-salary.html">Цаг ба цалин</a>
+      <a href="leave.html">Чөлөө</a>
+      <a href="employees.html">Ажилтнууд</a>
+      <a href="leaderboard.html">Шилдэг ажилтан</a>
+    </nav>
+    <div class="header-actions">
+      <a href="login.html" class="button small">Нэвтрэх</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Ажилтнууд</h1>
+    <p class="page-sub">Мэргэжилтнээ олж, ур чадвар, туршлагыг нь харна уу.</p>
+    <input id="search" class="search" type="text" placeholder="Нэр, мэргэжил, ур чадвараар хайх..." oninput="filterPeople()">
+    <section class="cards people" id="people"></section>
+    <p id="empty" class="note"></p>
+  </main>
+
+  <footer>
+    <p>© 2026. Бүх эрх хамгаалагдсан.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+  <script>
+    // Ажилтнуудыг админы бүртгэснээс автоматаар гаргана
+    function renderPeople() {
+      var people = getEmployees();
+      var html = "";
+      for (var i = 0; i < people.length; i++) {
+        var p = people[i];
+        var tags = (Array.isArray(p.skills) ? p.skills : []).map(function (s) {
+          return '<span class="tag">' + escapeHtml(s) + '</span>';
+        }).join("");
+        html += '<div class="card">' +
+          '<div class="avatar">' + escapeHtml((p.name || "?").charAt(0).toUpperCase()) + '</div>' +
+          '<h3>' + escapeHtml(p.name) + '</h3>' +
+          '<p class="role">' + escapeHtml(p.position || "Ажилтан") + '</p>' +
+          (p.department ? '<p class="info">Чиглэл: ' + escapeHtml(p.department) + '</p>' : '') +
+          (p.education ? '<p class="info">Боловсрол: ' + escapeHtml(p.education) + '</p>' : '') +
+          (p.experience ? '<p class="info">Туршлага: ' + escapeHtml(p.experience) + ' жил</p>' : '') +
+          '<div>' + tags + '</div>' +
+          '<button type="button" class="button" data-id="' + escapeHtml(p.id) + '" onclick="sendRequest(this.getAttribute(\'data-id\'))">Хүсэлт илгээх</button>' +
+          '</div>';
+      }
+      document.getElementById("people").innerHTML = html;
+      document.getElementById("empty").textContent = people.length === 0 ? "Одоогоор ажилтан бүртгэгдээгүй байна." : "";
+      filterPeople();
+    }
+
+    function filterPeople() {
+      var text = document.getElementById("search").value.toLowerCase();
+      var cards = document.querySelectorAll(".people .card");
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].style.display = cards[i].textContent.toLowerCase().indexOf(text) !== -1 ? "flex" : "none";
+      }
+    }
+
+    // "Хүсэлт илгээх": нэвтэрсэн хэрэглэгч бичсэн хүсэлт хадгалагдаж, админ болон хүлээн авагч харна
+    function sendRequest(id) {
+      var me = getAccount();
+      if (me === null) {
+        if (confirm("Хүсэлт илгээхийн тулд нэвтэрнэ үү. Нэвтрэх хуудас руу очих уу?")) {
+          window.location.href = "login.html";
+        }
+        return;
+      }
+      var target = findAccountById(id);
+      if (target === null) { return; }
+      if (target.id === me.id) { alert("Өөртөө хүсэлт илгээх боломжгүй."); return; }
+      var message = prompt(target.name + "-д илгээх хүсэлтээ бичнэ үү:");
+      if (message && message.trim() !== "") {
+        addRequest(me.id, target.id, message.trim()).then(function () { alert("Хүсэлт илгээгдлээ."); });
+      }
+    }
+
+    window.onDataChanged = renderPeople;
+    whenReady(renderPeople);
+  </script>
+</body>
+</html>
