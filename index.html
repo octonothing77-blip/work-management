@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ажлын цаг, цалин, ажилтны мэдээлэл, хүсэлт, гүйцэтгэлийг нэг дор удирдах компанийн ухаалаг дотоод систем.">
+  <meta name="theme-color" content="#020a40">
+  <meta property="og:title" content="Ажлын удирдлагын систем">
+  <meta property="og:description" content="ажлын цаг, цалин, ажилтны мэдээлэл, хүсэлт, гүйцэтгэлийг нэг дор удирдах компанийн ухаалаг дотоод систем.">
+  <title>Ажлын удирдлагын систем</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="circle circle1"></div>
+  <div class="circle circle2"></div>
+  <div class="circle circle3"></div>
+
+  <header>
+    <a class="logo" href="index.html" aria-label="Нүүр хуудас"></a>
+    <nav>
+      <a href="#features">Боломжууд</a>
+      <a href="time-salary.html">Цаг ба цалин</a>
+      <a href="leave.html">Чөлөө</a>
+      <a href="employees.html">Ажилтнууд</a>
+      <a href="leaderboard.html">Шилдэг ажилтан</a>
+    </nav>
+
+    <div class="header-actions">
+      <a href="login.html" class="button small">Нэвтрэх</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Ажлын удирдлагын систем</h1>
+      <p>Ажлын цаг, цалин, ажилтны мэдээлэл, хүсэлт, гүйцэтгэлийг нэг дор удирдах компанийн ухаалаг дотоод систем.</p>
+      <a href="#features" class="button">Дэлгэрэнгүй</a>
+      <a href="login.html" class="button">Нэвтрэх</a>
+      <a href="#team" class="scroll-down" title="Доош гүйлгэх"></a>
+    </section>
+
+    <section id="team" class="team">
+      <h2 class="section-title">Манай ажилтнууд</h2>
+      <!-- Бүртгэлтэй ажилтнуудаас script доор автоматаар гарна -->
+      <div class="cards people" id="team-cards"></div>
+      <a href="employees.html" class="button">Бүх ажилтныг харах</a>
+    </section>
+
+    <section id="news-section" class="team hidden">
+      <h2 class="section-title">Зар мэдээ</h2>
+      <div class="news" id="news-list"></div>
+    </section>
+
+    <section id="features" class="cards">
+      <a class="card" href="time-salary.html">
+        <h3>Цаг ба цалин</h3>
+        <p>Ажлаа эхлэх, дуусгах цагаа бүртгүүлнэ. Систем календарь дээрх өдөр бүрийн ажилласан цаг, илүү цаг, цалинг автоматаар бодно.</p>
+        <span class="more">Нээх</span>
+      </a>
+      <a class="card" href="employees.html">
+        <h3>Ажилтны мэдээлэл</h3>
+        <p>Албан тушаал, ур чадвар, туршлагаар нь мэргэжилтэн хайж, хүсэлт илгээнэ.</p>
+        <span class="more">Нээх</span>
+      </a>
+      <a class="card" href="leaderboard.html">
+        <h3>Leaderboard</h3>
+        <p>Ирц, даалгаврын биелэлтээр оноо бодож, 24 цаг тутамд шинэчилж, сар бүр шилдэг ажилтныг тодруулна.</p>
+        <span class="more">Нээх</span>
+      </a>
+      <a class="card" href="profile.html">
+        <h3>Миний профайл</h3>
+        <p>Хувийн мэдээллээ засаж, танд оноосон даалгавар болон ирсэн хүсэлтийг хараарай.</p>
+        <span class="more">Нээх</span>
+      </a>
+    </section>
+
+    <section id="how" class="how">
+      <h2>Хэрхэн ажилладаг вэ?</h2>
+      <div class="steps">
+        <div class="step"><div class="step-number">1</div><h3>Нэвтэрнэ</h3><p>Ажилтан өөрийн аккаунтаар системд нэвтэрнэ.</p></div>
+        <div class="step"><div class="step-number">2</div><h3>Цагаа бүртгүүлнэ</h3><p>Ажил эхлэх, дуусгах цагаа бүртгүүлж, цалингаа харна.</p></div>
+        <div class="step"><div class="step-number">3</div><h3>Оноо цуглуулна</h3><p>Ирц, гүйцэтгэлээрээ оноо авч, сарын шилдэг ажилтан болно.</p></div>
+      </div>
+      <a href="login.html" class="button">Одоо эхлэх</a>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026. Бүх эрх хамгаалагдсан.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="script.js"></script>
+  <script>
+    function init() {
+      // Эхний 3 ажилтныг бүртгэлээс авч карт болгоно
+      var box = document.getElementById("team-cards");
+      var people = getEmployees().slice(0, 3);
+      if (people.length === 0) {
+        box.innerHTML = '<p class="note">Одоогоор ажилтан бүртгэгдээгүй байна.</p>';
+      } else {
+        var html = "";
+        for (var i = 0; i < people.length; i++) {
+          var p = people[i];
+          var tags = (Array.isArray(p.skills) ? p.skills : []).slice(0, 2).map(function (s) {
+            return '<span class="tag">' + escapeHtml(s) + '</span>';
+          }).join("");
+          html += '<a class="card" href="employees.html">' +
+            '<div class="avatar">' + escapeHtml((p.name || "?").charAt(0).toUpperCase()) + '</div>' +
+            '<h3>' + escapeHtml(p.name) + '</h3>' +
+            '<p class="role">' + escapeHtml(p.position || "Ажилтан") + '</p>' +
+            (p.experience ? '<p class="info">Туршлага: ' + escapeHtml(p.experience) + ' жил</p>' : '') +
+            '<div>' + tags + '</div>' +
+            '<span class="more">Дэлгэрэнгүй</span></a>';
+        }
+        box.innerHTML = html;
+      }
+
+      // Зар мэдээ: нэвтэрсэн ажилтанд л харагдана
+      var me = getAccount();
+      var news = me && me.role === "Ажилтан" ? getNews().slice(0, 5) : [];
+      if (news.length > 0) {
+        document.getElementById("news-list").innerHTML = news.map(function (n) {
+          return '<div class="news-item"><h3>' + escapeHtml(n.title) + '</h3><p>' + escapeHtml(n.body) +
+            '</p><div class="when">' + fmtDateTime(n.createdAt) + (n.author ? " · " + escapeHtml(n.author) : "") + '</div></div>';
+        }).join("");
+        document.getElementById("news-section").classList.remove("hidden");
+      }
+    }
+    window.onDataChanged = init;
+    whenReady(init);
+  </script>
+</body>
+</html>
